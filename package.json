@@ -1,0 +1,8 @@
+{
+  "name": "yashwith-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio with a public intro, a Google name-only consent gate, and an admin visitor dashboard. Zero dependencies (Node 20+).",
+  "scripts": { "start": "node server.js", "dev": "node server.js", "test": "node e2e.mjs" },
+  "engines": { "node": ">=20" }
+}

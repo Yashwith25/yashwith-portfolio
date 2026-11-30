@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Admin — Visitor activity</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#171717;background:#f4f2ee;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1.1rem clamp(1rem,4vw,3rem);border-bottom:1px solid #dedbd4;background:#faf9f6}
+.brand{font-weight:800;letter-spacing:-.04em}.brand span{font-weight:400;color:#777}
+.top-actions{display:flex;align-items:center;gap:1rem}
+.identity{font-size:.9rem;color:#666}
+.button{border:0;border-radius:999px;background:#171717;color:#fff;padding:.72rem 1.15rem;font-weight:650}
+.button:hover{background:#383838}.button:disabled{opacity:.55;cursor:wait}
+.button.secondary{background:#e8e5de;color:#171717}.button.secondary:hover{background:#dcd8cf}
+main{width:min(1180px,calc(100% - 2rem));margin:clamp(2rem,5vw,4rem) auto}
+h1,h2,p{margin-top:0}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.03;letter-spacing:-.065em;margin-bottom:.65rem}
+h2{font-size:1.2rem;letter-spacing:-.03em}
+.lede{color:#696761;line-height:1.55}
+.login-wrap{min-height:72vh;display:grid;place-items:center}
+.login-card{width:min(430px,100%);background:#fff;border:1px solid #e6e2da;border-radius:24px;padding:clamp(1.4rem,5vw,2.4rem);box-shadow:0 20px 70px #1717170b}
+.login-card h1{font-size:2.4rem}
+label{display:block;font-size:.88rem;font-weight:650;margin:.9rem 0 .4rem}
+input{width:100%;border:1px solid #d5d1c9;border-radius:12px;padding:.82rem .9rem;background:#fff;color:#171717}
+input:focus{outline:3px solid #17171722;border-color:#171717}
+.login-card .button{width:100%;margin-top:1.2rem}
+.notice{min-height:1.35rem;margin:.9rem 0 0;color:#a52d25;font-size:.9rem}
+.notice.ok{color:#176442}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:2rem 0}
+.stat{background:#fff;border:1px solid #e6e2da;border-radius:18px;padding:1.2rem}
+.stat span{display:block;color:#777;font-size:.82rem}.stat strong{display:block;margin-top:.4rem;font-size:2rem;letter-spacing:-.05em}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:2rem 0 1rem}
+.toolbar input{max-width:330px}
+.content{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);gap:1rem;align-items:start}
+.panel{min-width:0;background:#fff;border:1px solid #e6e2da;border-radius:18px;overflow:hidden}
+.panel-head{padding:1.1rem 1.2rem;border-bottom:1px solid #eeeae3}
+.panel-head h2{margin:0}
+.table-scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem}
+th,td{padding:.9rem 1rem;border-bottom:1px solid #f0eee9;white-space:nowrap}
+th{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:#777;font-weight:650}
+tbody tr:last-child td{border-bottom:0}
+.visitor-button{border:0;background:none;color:#171717;padding:0;font-weight:700;text-align:left}
+.visitor-button:hover{text-decoration:underline}
+.empty{padding:1.4rem;color:#777}
+.detail-body{padding:1.1rem 1.2rem}
+.detail-title{font-size:1.35rem;font-weight:750;letter-spacing:-.04em;margin-bottom:.25rem}
+.detail-meta{color:#777;font-size:.86rem;line-height:1.6}
+.detail-section{margin-top:1.35rem}
+.detail-section h3{margin:0 0 .65rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:#777}
+.timeline{list-style:none;padding:0;margin:0;display:grid;gap:.65rem}
+.timeline li{border-left:2px solid #d7d1c6;padding:.1rem 0 .1rem .75rem;font-size:.88rem;line-height:1.45}
+.muted{color:#777}
+.footer-note{margin-top:1rem;color:#777;font-size:.82rem;line-height:1.5}
+[hidden]{display:none!important}
+@media(max-width:800px){.content{grid-template-columns:1fr}.stats{gap:.65rem}.stat{padding:.9rem}.stat strong{font-size:1.6rem}}
+@media(max-width:520px){.topbar{align-items:flex-start}.identity{display:none}.stats{grid-template-columns:1fr}.toolbar{align-items:stretch;flex-direction:column}.toolbar input{max-width:none}th,td{padding:.75rem}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">YK <span>/ ADMIN</span></div>
+  <div class="top-actions">
+    <span id="identity" class="identity"></span>
+    <button id="refresh" class="button secondary" type="button" hidden>Refresh</button>
+    <button id="logout" class="button secondary" type="button" hidden>Sign out</button>
+  </div>
+</header>
+<main>
+  <section id="login-view" class="login-wrap">
+    <form id="login-form" class="login-card">
+      <p class="lede">Private dashboard</p>
+      <h1>Visitor activity</h1>
+      <p class="lede">Sign in to review portfolio visits and login sessions.</p>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button id="login-button" class="button" type="submit">Sign in</button>
+      <p id="login-notice" class="notice" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section id="dashboard" hidden>
+    <p class="lede">ADMINISTRATION / VISITOR LOGINS</p>
+    <h1>Visitor activity</h1>
+    <p class="lede">Names and session history only. Optional activity events are recorded only when visitors opt in.</p>
+    <div class="stats" aria-label="Visitor totals">
+      <div class="stat"><span>Visitors</span><strong id="visitor-total">0</strong></div>
+      <div class="stat"><span>Total logins</span><strong id="login-total">0</strong></div>
+      <div class="stat"><span>Analytics opted in</span><strong id="analytics-total">0</strong></div>
+    </div>
+    <div class="toolbar">
+      <h2>Recent visitors</h2>
+      <input id="search" type="search" aria-label="Search visitors" placeholder="Search by name or project">
+    </div>
+    <div class="content">
+      <section class="panel" aria-labelledby="visitors-heading">
+        <div class="panel-head"><h2 id="visitors-heading">Visitors and logins</h2></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Name</th><th>Logins</th><th>Sessions</th><th>Last seen</th></tr></thead>
+            <tbody id="visitor-rows"></tbody>
+          </table>
+          <p id="empty-visitors" class="empty" hidden>No visitor logins yet.</p>
+        </div>
+      </section>
+      <aside class="panel" aria-labelledby="detail-heading">
+        <div class="panel-head"><h2 id="detail-heading">Login details</h2></div>
+        <div id="detail" class="detail-body"><p class="muted">Select a visitor to see their sessions and login history.</p></div>
+      </aside>
+    </div>
+    <p id="dashboard-notice" class="notice" role="status" aria-live="polite"></p>
+    <p class="footer-note">Visitor email addresses and Google account IDs are not shown here. Login records are retained by the server’s local data store.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let visitors = [];
+let selectedId = '';
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    ...options,
+    headers: { 'X-Requested-With': 'fetch', ...(options.headers || {}) }
+  });
+  let data;
+  try { data = await response.json(); } catch { throw new Error('The server returned an invalid response.'); }
+  if (!response.ok) {
+    const error = new Error(data.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+function setNotice(node, text, ok = false) {
+  node.textContent = text;
+  node.classList.toggle('ok', ok);
+}
+function date(value) {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString();
+}
+function cell(row, value) {
+  const td = document.createElement('td');
+  td.textContent = value;
+  row.append(td);
+  return td;
+}
+function renderVisitors() {
+  const query = $('search').value.trim().toLowerCase();
+  const rows = $('visitor-rows');
+  rows.replaceChildren();
+  const filtered = visitors.filter(v => `${v.name} ${(v.projects || []).join(' ')}`.toLowerCase().includes(query));
+  $('empty-visitors').hidden = filtered.length !== 0;
+  for (const visitor of filtered) {
+    const row = document.createElement('tr');
+    const nameCell = cell(row, '');
+    const button = document.createElement('button');
+    button.className = 'visitor-button';
+    button.type = 'button';
+    button.textContent = visitor.name || 'Unknown visitor';
+    button.addEventListener('click', () => loadDetail(visitor.id));
+    nameCell.append(button);
+    cell(row, String(visitor.visits || 0));
+    cell(row, String(visitor.sessions || 0));
+    cell(row, date(visitor.last));
+    rows.append(row);
+  }
+}
+function renderStats() {
+  $('visitor-total').textContent = String(visitors.length);
+  $('login-total').textContent = String(visitors.reduce((total, v) => total + (Number(v.visits) || 0), 0));
+  $('analytics-total').textContent = String(visitors.filter(v => v.analytics).length);
+}
+function appendList(container, entries, formatter, emptyText) {
+  const list = document.createElement('ul');
+  list.className = 'timeline';
+  if (!entries.length) {
+    const item = document.createElement('li');
+    item.className = 'muted';
+    item.textContent = emptyText;
+    list.append(item);
+  } else {
+    for (const entry of entries) {
+      const item = document.createElement('li');
+      item.textContent = formatter(entry);
+      list.append(item);
+    }
+  }
+  container.append(list);
+}
+async function loadDetail(id) {
+  selectedId = id;
+  $('detail').replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'muted';
+  loading.textContent = 'Loading login details…';
+  $('detail').append(loading);
+  try {
+    const visitor = await api(`/api/admin/visitors/${encodeURIComponent(id)}`);
+    const name = document.createElement('p');
+    name.className = 'detail-title';
+    name.textContent = visitor.name || 'Unknown visitor';
+    $('detail').append(name);
+    const meta = document.createElement('p');
+    meta.className = 'detail-meta';
+    meta.textContent = `${visitor.visits || 0} logins · First seen ${date(visitor.first)} · Last seen ${date(visitor.last)}`;
+    $('detail').append(meta);
+    const sessionsHeading = document.createElement('h3');
+    sessionsHeading.textContent = 'Sessions';
+    const sessionsSection = document.createElement('section');
+    sessionsSection.className = 'detail-section';
+    sessionsSection.append(sessionsHeading);
+    appendList(sessionsSection, visitor.sessionList || [], session => `${date(session.start)} — ${date(session.end)}`, 'No sessions recorded.');
+    $('detail').append(sessionsSection);
+    const eventsHeading = document.createElement('h3');
+    eventsHeading.textContent = 'Login and activity timeline';
+    const eventsSection = document.createElement('section');
+    eventsSection.className = 'detail-section';
+    eventsSection.append(eventsHeading);
+    appendList(eventsSection, (visitor.events || []).slice().reverse(), event => {
+      const kind = String(event.type || 'activity');
+      return `${date(event.t)} · ${kind}${event.detail ? `: ${event.detail}` : ''}`;
+    }, 'No events recorded.');
+    $('detail').append(eventsSection);
+  } catch (error) {
+    setNotice($('dashboard-notice'), 'Could not load this visitor’s details. Refresh and try again.');
+    $('detail').replaceChildren();
+  }
+}
+async function loadVisitors() {
+  setNotice($('dashboard-notice'), '');
+  visitors = await api('/api/admin/visitors');
+  renderStats();
+  renderVisitors();
+  if (selectedId && visitors.some(v => v.id === selectedId)) await loadDetail(selectedId);
+  else {
+    selectedId = '';
+    $('detail').replaceChildren();
+    const hint = document.createElement('p');
+    hint.className = 'muted';
+    hint.textContent = 'Select a visitor to see their sessions and login history.';
+    $('detail').append(hint);
+  }
+}
+function showDashboard(name) {
+  $('login-view').hidden = true;
+  $('dashboard').hidden = false;
+  $('identity').textContent = name || '';
+  $('refresh').hidden = false;
+  $('logout').hidden = false;
+  loadVisitors().catch(() => setNotice($('dashboard-notice'), 'Could not load visitor data. Refresh to try again.'));
+}
+$('login-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  $('login-button').disabled = true;
+  setNotice($('login-notice'), '');
+  try {
+    const result = await api('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: $('username').value, password: $('password').value })
+    });
+    $('password').value = '';
+    showDashboard(result.name);
+  } catch (error) {
+    $('password').value = '';
+    const message = error.status === 429 ? 'Too many attempts. Wait a minute before trying again.' :
+      error.status === 503 ? 'Admin sign-in is not configured on this server.' : 'Username or password is incorrect.';
+    setNotice($('login-notice'), message);
+  } finally { $('login-button').disabled = false; }
+});
+$('search').addEventListener('input', renderVisitors);
+$('refresh').addEventListener('click', () => loadVisitors().catch(() => setNotice($('dashboard-notice'), 'Could not refresh visitor data.')));
+$('logout').addEventListener('click', async () => {
+  try {
+    await api('/api/admin/logout', { method: 'POST' });
+    location.reload();
+  } catch { setNotice($('dashboard-notice'), 'Could not sign out. Please try again.'); }
+});
+(async () => {
+  try {
+    const session = await api('/api/admin/session');
+    showDashboard(session.name);
+  } catch (error) {
+    if (error.status === 403) setNotice($('login-notice'), 'This Google account is not an admin. Sign in with the admin account.');
+    else if (error.status !== 401) setNotice($('login-notice'), 'Could not check the admin session. Refresh to try again.');
+  }
+})();
+</script>
+</body>
+</html>
