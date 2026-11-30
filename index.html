@@ -243,7 +243,6 @@ function showConsent(){if(/auth=failed/.test(location.search))$('#cerr').hidden=
 function askConsent(){fetch('/api/me',{credentials:'same-origin'}).then(r=>r.json()).then(m=>{if(m.authenticated)location.replace('/portfolio');else showConsent()}).catch(showConsent)}
 yes.onclick=()=>{location.href='/auth/google'+(an.checked?'?analytics=1':'')};no.onclick=()=>{location.href='/exit.html'};
 consent.addEventListener('keydown',e=>{if(e.key!=='Tab')return;e.preventDefault();const f=[an,yes,no],i=f.indexOf(document.activeElement);f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()});
-fetch('/api/me',{credentials:'same-origin'}).then(r=>r.json()).then(m=>{if(m.authenticated)location.replace('/portfolio')}).catch(()=>{});
 if(/auth=failed/.test(location.search)){$('#skip').hidden=true;enter()}
 function draw(t){
 const su=cl((t-SN)/1.3),wk=cl(t/1.3),grab=ez(cl((t-1.9)/.5));

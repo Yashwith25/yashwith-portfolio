@@ -60,6 +60,36 @@ async function unsign(value, secret) {
   }
 }
 
+function parseAdminPasswordHash(value) {
+  if (typeof value !== 'string') return null;
+  const parts = value.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return null;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations !== 100000 ||
+      !/^[A-Za-z0-9_-]+$/.test(parts[2]) || !/^[A-Za-z0-9_-]+$/.test(parts[3])) return null;
+  try {
+    const salt = base64UrlToBytes(parts[2]);
+    const digest = base64UrlToBytes(parts[3]);
+    return salt.length >= 16 && digest.length === 32 ? { iterations, salt, digest } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyAdminPassword(password, hash) {
+  const candidate = typeof password === 'string' ? password : '';
+  const key = await crypto.subtle.importKey('raw', encoder.encode(candidate), 'PBKDF2', false, ['deriveBits']);
+  const actual = new Uint8Array(await crypto.subtle.deriveBits({
+    name: 'PBKDF2',
+    hash: 'SHA-256',
+    salt: hash.salt,
+    iterations: hash.iterations
+  }, key, hash.digest.length * 8));
+  let difference = 0;
+  for (let i = 0; i < hash.digest.length; i++) difference |= actual[i] ^ hash.digest[i];
+  return difference === 0;
+}
+
 function parseCookies(request) {
   return Object.fromEntries((request.headers.get('cookie') || '').split(';').map(part => {
     const index = part.indexOf('=');
@@ -183,6 +213,11 @@ async function session(request, env) {
   }
   const visitor = await getVisitor(env.DB, row.vid);
   return visitor ? { key, visitor } : null;
+}
+
+async function adminSession(request, env) {
+  const value = await unsign(parseCookies(request).admin_sid, env.SESSION_SECRET);
+  return value && value.role === 'admin' && Number.isSafeInteger(value.exp) && value.exp > Date.now() ? value : null;
 }
 
 async function rateLimit(request, env, key, max) {
@@ -336,39 +371,50 @@ async function handle(request, env) {
   if (path === '/auth/callback' && method === 'GET') return authCallback(request, env, url);
 
   const current = await session(request, env);
-  const isAdmin = visitor => !!env.ADMIN_GOOGLE_SUB && visitor.sub === env.ADMIN_GOOGLE_SUB;
+  const passwordAdmin = await adminSession(request, env);
 
   if (path === '/api/me' && method === 'GET') {
     return json(current ? {
       authenticated: true,
       name: current.visitor.name,
       analytics: !!current.visitor.analytics,
-      isAdmin: isAdmin(current.visitor)
+      isAdmin: false
     } : { authenticated: false });
   }
 
   if (path === '/api/admin/login' && method === 'POST') {
     if (!trusted(request, url)) return json({ error: 'csrf' }, 403);
-    return json({ error: 'not_configured' }, 503);
+    const hash = parseAdminPasswordHash(env.ADMIN_PASSWORD_HASH);
+    if (!env.ADMIN_USERNAME || !hash) return json({ error: 'not_configured' }, 503);
+    if (!await rateLimit(request, env, 'admin-login', 5)) return json({ error: 'rate' }, 429);
+    let body;
+    try {
+      body = await readJson(request);
+    } catch {
+      return json({ error: 'bad' }, 400);
+    }
+    const validPassword = await verifyAdminPassword(body && body.password, hash);
+    if (!validPassword || !body || body.username !== env.ADMIN_USERNAME) return json({ error: 'credentials' }, 401);
+    const result = json({ authenticated: true, name: env.ADMIN_USERNAME });
+    const headers = new Headers(result.headers);
+    appendCookie(headers, 'admin_sid', await sign({ role: 'admin', exp: Date.now() + ADMIN_TTL }, env.SESSION_SECRET), { maxAge: ADMIN_TTL / 1000 });
+    return new Response(result.body, { status: result.status, headers });
   }
 
   if (path === '/api/admin/logout' && method === 'POST') {
     if (!trusted(request, url)) return json({ error: 'csrf' }, 403);
-    if (current && isAdmin(current.visitor)) await env.DB.prepare('DELETE FROM sessions WHERE sid_hash = ?').bind(current.key).run();
     const result = json({ ok: true });
     const headers = new Headers(result.headers);
-    appendCookie(headers, 'sid', '', { maxAge: 0 });
     appendCookie(headers, 'admin_sid', '', { maxAge: 0 });
     return new Response(result.body, { status: result.status, headers });
   }
 
   if (path.startsWith('/api/admin/')) {
     if (path === '/api/admin/session' && method === 'GET') {
-      if (current && isAdmin(current.visitor)) return json({ authenticated: true, name: current.visitor.name, method: 'google' });
-      return json({ error: current ? 'forbidden' : 'auth' }, current ? 403 : 401);
+      if (passwordAdmin) return json({ authenticated: true, name: env.ADMIN_USERNAME, method: 'password' });
+      return json({ error: 'auth' }, 401);
     }
-    if (!current) return json({ error: 'auth' }, 401);
-    if (!isAdmin(current.visitor)) return json({ error: 'forbidden' }, 403);
+    if (!passwordAdmin) return json({ error: 'auth' }, 401);
     if (method !== 'GET' && !trusted(request, url)) return json({ error: 'csrf' }, 403);
     if (path === '/api/admin/visitors' && method === 'GET') {
       const { results } = await env.DB.prepare('SELECT data FROM visitors ORDER BY last_seen DESC').all();
