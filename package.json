@@ -3,6 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "description": "Portfolio with a public intro, a Google name-only consent gate, and an admin visitor dashboard. Zero dependencies (Node 20+).",
-  "scripts": { "start": "node server.js", "dev": "node server.js", "test": "node e2e.mjs" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node e2e.mjs",
+    "cf:assets": "node scripts/build-cloudflare-assets.mjs",
+    "cf:dev": "npm run cf:assets && wrangler dev",
+    "cf:deploy": "npm run cf:assets && wrangler deploy"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "wrangler": "4.85.0"
+  }
 }

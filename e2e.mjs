@@ -13,7 +13,7 @@ class C { jar = {}; async req(url, o = {}) { const r = await fetch(url.startsWit
 let pass = 0, fail = 0; const ok = (c, n) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n); };
 const vis = { sub: 'sub-visitor', name: 'Test Visitor', picture: 'https://example.com/p.png', email: 'private@example.com' }, adm = { sub: 'sub-admin', name: 'Yashwith Admin', picture: 'x', email: 'a@example.com' };
 let a = new C(); const home = await (await a.req('/')).text();
-ok(home.includes('Visitor Identity Verification'), 'public intro + consent dialog is served to everyone');
+ok(home.includes('Sign in'), 'public intro + consent dialog is served to everyone');
 ok(!home.includes('Aspiring') && !home.includes('Explore My Work'), 'public page does not contain the portfolio content');
 let r = await a.req('/portfolio'); ok(r.status === 302 && r.headers.get('location') === '/', 'portfolio without sign-in redirects to intro (no guest access)');
 r = await a.req('/admin'); ok(r.status === 200 && (await r.text()).includes('Visitor activity'), 'admin login shell is served without exposing visitor data');

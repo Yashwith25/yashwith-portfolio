@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yashwith-portfolio",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yashwith-portfolio",
+      "database_id": "65944977-e62a-4f40-a86b-82ead7028582",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "GITHUB_USER": "Yashwith25"
+  }
+}
