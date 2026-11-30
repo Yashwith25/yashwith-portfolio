@@ -26,6 +26,7 @@ h2{font-size:1.2rem;letter-spacing:-.03em}
 .login-wrap{min-height:72vh;display:grid;place-items:center}
 .login-card{width:min(430px,100%);background:#fff;border:1px solid #e6e2da;border-radius:24px;padding:clamp(1.4rem,5vw,2.4rem);box-shadow:0 20px 70px #1717170b}
 .login-card h1{font-size:2.4rem}
+.login-card a.button{display:block;text-align:center;text-decoration:none;margin-top:.75rem}
 label{display:block;font-size:.88rem;font-weight:650;margin:.9rem 0 .4rem}
 input{width:100%;border:1px solid #d5d1c9;border-radius:12px;padding:.82rem .9rem;background:#fff;color:#171717}
 input:focus{outline:3px solid #17171722;border-color:#171717}
@@ -77,7 +78,9 @@ tbody tr:last-child td{border-bottom:0}
     <form id="login-form" class="login-card">
       <p class="lede">Private dashboard</p>
       <h1>Visitor activity</h1>
-      <p class="lede">Sign in to review portfolio visits and login sessions.</p>
+      <p class="lede">Hosted admin access uses your authorized Google account. Start sign-in from the portfolio.</p>
+      <a class="button secondary" href="/">Go to portfolio sign-in</a>
+      <p class="footer-note">Username and password sign-in is only available during local development.</p>
       <label for="username">Username</label>
       <input id="username" name="username" autocomplete="username" required>
       <label for="password">Password</label>
@@ -273,7 +276,7 @@ $('login-form').addEventListener('submit', async event => {
   } catch (error) {
     $('password').value = '';
     const message = error.status === 429 ? 'Too many attempts. Wait a minute before trying again.' :
-      error.status === 503 ? 'Admin sign-in is not configured on this server.' : 'Username or password is incorrect.';
+      error.status === 503 ? 'Hosted admin access uses Google. Start sign-in from the portfolio.' : 'Username or password is incorrect.';
     setNotice($('login-notice'), message);
   } finally { $('login-button').disabled = false; }
 });
