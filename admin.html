@@ -27,6 +27,8 @@ h2{font-size:1.2rem;letter-spacing:-.03em}
 .login-card{width:min(430px,100%);background:#fff;border:1px solid #e6e2da;border-radius:24px;padding:clamp(1.4rem,5vw,2.4rem);box-shadow:0 20px 70px #1717170b}
 .login-card h1{font-size:2.4rem}
 .login-card a.button{display:block;text-align:center;text-decoration:none;margin-top:.75rem}
+.local-login{margin-top:1.25rem;padding-top:1rem;border-top:1px solid #e6e2da}
+.local-login summary{cursor:pointer;color:#696761;font-size:.85rem}
 label{display:block;font-size:.88rem;font-weight:650;margin:.9rem 0 .4rem}
 input{width:100%;border:1px solid #d5d1c9;border-radius:12px;padding:.82rem .9rem;background:#fff;color:#171717}
 input:focus{outline:3px solid #17171722;border-color:#171717}
@@ -75,19 +77,24 @@ tbody tr:last-child td{border-bottom:0}
 </header>
 <main>
   <section id="login-view" class="login-wrap">
-    <form id="login-form" class="login-card">
+    <div class="login-card">
       <p class="lede">Private dashboard</p>
       <h1>Visitor activity</h1>
       <p class="lede">Hosted admin access uses your authorized Google account. Start sign-in from the portfolio.</p>
       <a class="button secondary" href="/">Go to portfolio sign-in</a>
-      <p class="footer-note">Username and password sign-in is only available during local development.</p>
-      <label for="username">Username</label>
-      <input id="username" name="username" autocomplete="username" required>
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button id="login-button" class="button" type="submit">Sign in</button>
-      <p id="login-notice" class="notice" role="status" aria-live="polite"></p>
-    </form>
+      <p class="footer-note">After signing in with the authorized Google account, return here to open the dashboard.</p>
+      <details class="local-login">
+        <summary>Local development sign-in</summary>
+        <form id="login-form">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button id="login-button" class="button" type="submit">Sign in</button>
+          <p id="login-notice" class="notice" role="status" aria-live="polite"></p>
+        </form>
+      </details>
+    </div>
   </section>
   <section id="dashboard" hidden>
     <p class="lede">ADMINISTRATION / VISITOR LOGINS</p>
